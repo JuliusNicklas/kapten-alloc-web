@@ -46,10 +46,10 @@ extension (s: String)
 val MagicRegisterPaymentWord = "lön"
 
 extension (rows: Seq[String])
-  def filterRows(words: Array[String]): Seq[String] = 
+  def filterRows(words: Array[String], caseSensitive: Boolean = true): Seq[String] = 
     if words.lift(0) != Some(MagicRegisterPaymentWord) then // filter data rows
       for row <- rows 
-      if row.toLowerCase().containsAll(words.map(_.toLowerCase())) || row.startsWith("---") || row.startsWith("del")
+      if row.containsAll(words) || row.startsWith("---") || row.startsWith("del") || (row.toLowerCase().containsAll(words.map(_.toLowerCase())) && !caseSensitive)
       yield row
     else // make magic payment roll
       val dataRows: Seq[Seq[String]] = rows.drop(3).map(_.split('|').toSeq.map(_.trim))
@@ -138,12 +138,15 @@ def setupUI(): Unit =
   val akLabel = document.createElement("label").asInstanceOf[dom.html.Label]
   val todayCheckBox = document.createElement("input").asInstanceOf[dom.html.Input]
   val todayLabel = document.createElement("label").asInstanceOf[dom.html.Label]
+  val caseCheckBox = document.createElement("input").asInstanceOf[dom.html.Input]
+  val caseLabel = document.createElement("label").asInstanceOf[dom.html.Label]
 
   val showSize = document.createElement("label").asInstanceOf[dom.html.Label]
   val headRows = 3
   showSize.textContent = " " + (getGeneratedData().size- headRows)
 
   val filterText = appendPar(document.body, "Filter: ")
+  val checkBoxRow = appendPar(document.body, "")
 
   input.id = "myInput"
   input.classList.add("input"); 
@@ -155,7 +158,7 @@ def setupUI(): Unit =
   input.addEventListener("input", (e: dom.Event) =>
     val filtered: Seq[String] = getGeneratedData()
       .filterOnlyToday(todayCheckBox.checked)
-      .filterRows(words)
+      .filterRows(words, caseCheckBox.checked)
       .akademiskKvart(akCheckbox.checked)
     updateTable(scheduleTable, filtered)
     showSize.textContent = " " + (filtered.size - headRows)
@@ -178,6 +181,16 @@ def setupUI(): Unit =
   todayLabel.setAttribute("for", "todayCheckBox")
 
   todayCheckBox.addEventListener("change", (e: dom.Event) => 
+    input.dispatchEvent(inputEvent)
+  )
+
+  caseCheckBox.setAttribute("type", "checkbox")
+  caseCheckBox.id = "caseSensitive"
+  caseCheckBox.defaultChecked = true
+  caseLabel.textContent = "Case Sensitive"
+  caseLabel.setAttribute("for", "caseSensitive")
+
+  caseCheckBox.addEventListener("change", (e: dom.Event) => 
     input.dispatchEvent(inputEvent)
   )
 
@@ -216,10 +229,12 @@ def setupUI(): Unit =
   filterText.appendChild(input)
   filterText.appendChild(showSize)
   filterText.appendChild(downloadButton)
-  filterText.appendChild(akCheckbox)
-  filterText.appendChild(akLabel)
-  filterText.appendChild(todayCheckBox)
-  filterText.appendChild(todayLabel)
+  checkBoxRow.appendChild(akCheckbox)
+  checkBoxRow.appendChild(akLabel)
+  checkBoxRow.appendChild(todayCheckBox)
+  checkBoxRow.appendChild(todayLabel)
+  checkBoxRow.appendChild(caseCheckBox)
+  checkBoxRow.appendChild(caseLabel)
   document.body.appendChild(scheduleTable)
 
 def addDiscrepancyPanel(discrepancies: Set[String]) =
